@@ -1,7 +1,9 @@
 // Startpunkt för Recept (MVC). Här registreras alla delar, och sedan startar webbservern.
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
+using Recept.Data;
 using Recept.Infrastructure;
+using Recept.Models;
 using Recept.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +20,14 @@ string? connectionString = builder.Configuration["DB_CONNECTION"];
 // Låtsasdatabasen är Singleton så att listorna lever kvar mellan sidvisningarna.
 builder.Services.AddSingleton<IRecipeRepository, InMemoryRecipeRepository>();
 
+// Anslutningen till MongoDB skapas en gång och delas av alla repositories.
+builder.Services.AddSingleton<MongoContext>();
+
+// Veckoplanen sparas på riktigt i MongoDB (collectionen planned_meals).
+builder.Services.AddSingleton<IMealPlanRepository>(sp =>
+    new MongoMealPlanRepository(
+        sp.GetRequiredService<MongoContext>().GetCollection<PlannedMeal>("planned_meals")));
+
 // De här tre ska ni bygga. Tills dess visar sidorna "Inte implementerat ännu".
 builder.Services.AddSingleton<ICategoryService, CategoryService>();
 builder.Services.AddSingleton<IMealPlanService, MealPlanService>();
@@ -30,7 +40,7 @@ builder.Services.AddControllersWithViews(options =>
     // Både "2,5" och "2.5" godkänns i formulären.
     options.ModelBinderProviders.Insert(0, new FlexibleDecimalModelBinderProvider());
 
-    // Svenska fältnamn i felmeddelanden, till exempel "Längd i cm" i stället för "HeightCm".
+    // Svenska fältnamn i felmeddelanden, till exempel "Förnamn" i stället för "FirstName".
     options.ModelMetadataDetailsProviders.Add(new SwedishDisplayNames());
 
     // Annars blir alla string-fält i modellerna obligatoriska, med engelska felmeddelanden.
