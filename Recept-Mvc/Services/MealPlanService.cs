@@ -2,10 +2,6 @@ using Recept.Models;
 
 namespace Recept.Services;
 
-/// <summary>
-/// Ska byggas av er. GetWeekPlan och GetShoppingList visar demodata så att sidorna går att titta på.
-/// PlanMeal kastar NotImplementedException, och sidan visar då "Inte implementerat ännu".
-/// </summary>
 public class MealPlanService : IMealPlanService
 {
     private readonly IMealPlanRepository _mealPlans;
@@ -43,6 +39,8 @@ public class MealPlanService : IMealPlanService
         DateOnly monday = WeekHelper.GetMonday(year, weekNumber);
         return _mealPlans.GetByWeek(monday);
     }
+    // Kategorin slås upp via receptet, eftersom PlannedMeal bara sparar RecipeId
+    // Då behöver kategorin inte sparas två gånger
     private int CountCategoryInWeek(DateOnly monday, int categoryId)
     {
         return _mealPlans.GetByWeek(monday).Count(meal => _recipes.GetRecipe(meal.RecipeId)

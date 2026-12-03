@@ -30,6 +30,7 @@ Ett ärende per problem. Ett nytt ärende för varje nytt problem. Numrera i ord
 | P1 | | glitch / quirk / bugg / krångel | | | | öppen / löst / accepterat | |
 P1, bugg: 2026-11-27, Martin, Bortagna fält från Chef användes fortfarande i kod så bygget misslyckades.Löst. Skapade en ny branch och tog bort kod som refererade till de gamla fälten, sen mergade nya branchen med main och skapade en pull request som granskades av Raman. 
 P2, krångel, 2026-11-27, krångel Råkade först av misstag skapa en pull request på Marcus orginal repo, då github väljer basrepot som default, men stängde sen requesten. Löst.
+P4. 2026-12-03. Krångel. Martin. PR skapades ännu en gång mot marcus repo. löst. stängdes direkt.
 **Typer:**
 - **Glitch:** något som bara händer ibland.
 - **Quirk:** något som fungerar men oväntat, eller som inte borde vara så.
