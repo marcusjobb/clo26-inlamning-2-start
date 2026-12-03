@@ -15,7 +15,7 @@ public class CategoryService : ICategoryService
         new Category { Id = 1, Name = "Frukost" },
         new Category { Id = 2, Name = "Lunch" },
         new Category { Id = 3, Name = "Middag" },
-        new Category { Id = 4, Name = "Efterrätt" },
+        new Category { Id = 4, Name = "Efterrätt",},
         new Category { Id = 5, Name = "Bakning" },
         new Category { Id = 6, Name = "Övrigt" },
     ];

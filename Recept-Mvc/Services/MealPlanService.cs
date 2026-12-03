@@ -7,13 +7,19 @@ public class MealPlanService : IMealPlanService
     private readonly IMealPlanRepository _mealPlans;
     private readonly IRecipeRepository _recipes;
     private readonly ICategoryService _categories;
+    private readonly IEnumerable<ILimitObserver> _observers;
 
-    public MealPlanService(IMealPlanRepository mealPlans, IRecipeRepository recipes, ICategoryService categories)
+    public MealPlanService(IMealPlanRepository mealPlans,
+        IRecipeRepository recipes,
+        ICategoryService categories,
+        IEnumerable<ILimitObserver> observers)
     {
         _mealPlans = mealPlans;
         _recipes = recipes;
         _categories = categories;
+        _observers = observers;
     }
+
     public List<string> PlanMeal(int recipeId, DateOnly date)
     {
         Recipe recipe = _recipes.GetRecipe(recipeId) ??
@@ -30,7 +36,14 @@ public class MealPlanService : IMealPlanService
             throw new ArgumentException($"{category.Name} har redan nått gränsen: {limit} gånger denna vecka");
         }
         _mealPlans.Add(new PlannedMeal { Date = date, RecipeId = recipeId });
-        //Lägger till varningar vid 80% och 100% i #17 med obsrver
+        if (category?.WeeklyLimit is int weeklyLimit)
+        {
+            return _observers
+                .Select(observer => observer.OnCategoryUsed(category, countBefore + 1, weeklyLimit, monday))
+                .OfType<string>()
+                .ToList();
+        }
+
         return [];
     }
 
