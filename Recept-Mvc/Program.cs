@@ -1,4 +1,3 @@
-// Startpunkt för Recept (MVC). Här registreras alla delar, och sedan startar webbservern.
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
 using Recept.Data;
@@ -8,33 +7,22 @@ using Recept.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Connectionstring läses från user-secrets (nyckeln DB_CONNECTION), aldrig från koden.
-// I Development läser WebApplication user-secrets automatiskt.
+// Hämtar databasens anslutningssträng från user secrets
 string? connectionString = builder.Configuration["DB_CONNECTION"];
 
-// Byt den här raden när ni har en riktig databas, till exempel:
-//   builder.Services.AddSingleton<IRecipeRepository>(new MongoRecipeRepository(connectionString));
-// Er databasklass ska skapa databasen och seeda exempeldata vid första start, om den är tom.
-// Här passar till exempel mönstret Factory: en klass som väljer och skapar rätt repository
-// utifrån konfigurationen, så att Program.cs inte behöver känna till varje databasklass.
-// Låtsasdatabasen är Singleton så att listorna lever kvar mellan sidvisningarna.
-builder.Services.AddSingleton<IRecipeRepository, InMemoryRecipeRepository>();
-
-// Anslutningen till MongoDB skapas en gång och delas av alla repositories.
 builder.Services.AddSingleton<MongoContext>();
 
-// Veckoplanen sparas på riktigt i MongoDB (collectionen planned_meals).
-builder.Services.AddSingleton<IMealPlanRepository>(sp =>
-    new MongoMealPlanRepository(
-        sp.GetRequiredService<MongoContext>().GetCollection<PlannedMeal>("planned_meals")));
+// Skapar ett delat repository med MongoDB-samlingar för recept och kockar
+builder.Services.AddSingleton<IRecipeRepository>(sp =>
+{
+    MongoContext context = sp.GetRequiredService<MongoContext>();
 
-// Kommer ihåg vilka 80 %-varningar som visats per kategori och vecka
-builder.Services.AddSingleton<IWarningRepository, MongoWarningRepository>();
+    return new MongoRecipeRepository(
+        context.GetCollection<Recipe>("recipes"),
+        context.GetCollection<Chef>("chefs"));
+});
 
-// Observer som meddelas när en kategori används
-builder.Services.AddSingleton<ILimitObserver, LimitWarningObserver>();
-
-// De här tre ska ni bygga. Tills dess visar sidorna "Inte implementerat ännu".
+// Registrerar tjänster som delas över hela appen
 builder.Services.AddSingleton<ICategoryService, CategoryService>();
 builder.Services.AddSingleton<IMealPlanService, MealPlanService>();
 builder.Services.AddSingleton<IRecipeCalculator, RecipeCalculator>();
@@ -43,20 +31,18 @@ builder.Services.AddControllersWithViews(options =>
 {
     SwedishValidationMessages.Apply(options.ModelBindingMessageProvider);
 
-    // Både "2,5" och "2.5" godkänns i formulären.
+    // Tillåter både komma och punkt i decimaltal
     options.ModelBinderProviders.Insert(0, new FlexibleDecimalModelBinderProvider());
 
-    // Svenska fältnamn i felmeddelanden, till exempel "Förnamn" i stället för "FirstName".
     options.ModelMetadataDetailsProviders.Add(new SwedishDisplayNames());
 
-    // Annars blir alla string-fält i modellerna obligatoriska, med engelska felmeddelanden.
-    // Vilka fält som är obligatoriska bestäms i stället i controllern eller i era services.
+    // Gör att icke-nullbara strängar inte automatiskt krävs via modellbindning
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
 });
 
 var app = builder.Build();
 
-// Svenskt talformat i formulären: 2,5 i stället för 2.5.
+// Använder svenskt format (t.ex. kommatecken i tal)
 var swedish = new CultureInfo("sv-SE");
 app.UseRequestLocalization(new RequestLocalizationOptions
 {
