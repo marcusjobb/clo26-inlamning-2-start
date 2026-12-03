@@ -28,6 +28,12 @@ builder.Services.AddSingleton<IMealPlanRepository>(sp =>
     new MongoMealPlanRepository(
         sp.GetRequiredService<MongoContext>().GetCollection<PlannedMeal>("planned_meals")));
 
+// Kommer ihåg vilka 80 %-varningar som visats per kategori och vecka
+builder.Services.AddSingleton<IWarningRepository, MongoWarningRepository>();
+
+// Observer som meddelas när en kategori används
+builder.Services.AddSingleton<ILimitObserver, LimitWarningObserver>();
+
 // De här tre ska ni bygga. Tills dess visar sidorna "Inte implementerat ännu".
 builder.Services.AddSingleton<ICategoryService, CategoryService>();
 builder.Services.AddSingleton<IMealPlanService, MealPlanService>();
