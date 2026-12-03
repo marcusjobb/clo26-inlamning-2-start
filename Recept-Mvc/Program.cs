@@ -12,6 +12,12 @@ string? connectionString = builder.Configuration["DB_CONNECTION"];
 
 builder.Services.AddSingleton<MongoContext>();
 
+builder.Services.AddSingleton<IMealPlanRepository>(sp =>
+{
+    MongoContext context = sp.GetRequiredService<MongoContext>();
+    return new MongoMealPlanRepository(context.GetCollection<PlannedMeal>("mealplans"));
+});
+
 // Skapar ett delat repository med MongoDB-samlingar för recept och kockar
 builder.Services.AddSingleton<IRecipeRepository>(sp =>
 {
