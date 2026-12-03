@@ -1,3 +1,5 @@
+using MongoDB.Bson.Serialization.Attributes;
+
 namespace Recept.Models;
 
 /// <summary>
@@ -10,10 +12,13 @@ public class Recipe
     public int Servings { get; set; }
     public List<Ingredient> Ingredients { get; set; } = new();
 
-    public int CategoryId { get; set; }
+    public int CategoryId { get; set; } 
+
+    [BsonIgnore]
     public Category? Category { get; set; }
 
     public int ChefId { get; set; }
+    [BsonIgnore]
     public Chef? Chef { get; set; }
 
     public string? Note { get; set; }
