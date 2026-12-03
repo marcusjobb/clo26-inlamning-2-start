@@ -3,7 +3,7 @@ using Recept.Models;
 namespace Recept.Services;
 
 /// <summary>
-/// Ska byggas av er. Båda metoderna fungerar redan, men fel, så att ni ser vad som ska rättas.
+/// Räknar om ingrediensmängder efter antal portioner och formaterar mängder utan onödiga nollor.
 /// </summary>
 public class RecipeCalculator : IRecipeCalculator
 {
