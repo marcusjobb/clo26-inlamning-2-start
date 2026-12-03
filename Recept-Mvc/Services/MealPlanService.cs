@@ -48,18 +48,23 @@ public class MealPlanService : IMealPlanService
         return _mealPlans.GetByWeek(monday).Count(meal => _recipes.GetRecipe(meal.RecipeId)
         ?.CategoryId == categoryId);
     }
-    // DEMO: en fast lista som visar hur inköpslistan ska se ut för demoveckan ovan
-    // (Tomatsoppa en gång och Pannkakor två gånger). Ersätt med en lista som räknas fram
-    // ur veckoplanen, där samma ingrediens med samma enhet summeras till en rad.
-    public List<ShoppingListItem> GetShoppingList(int year, int weekNumber) =>
-    [
-        new ShoppingListItem { Name = "vetemjöl", Amount = 5m, Unit = "dl" },
-        new ShoppingListItem { Name = "mjölk", Amount = 12m, Unit = "dl" },
-        new ShoppingListItem { Name = "ägg", Amount = 6m, Unit = "st" },
-        new ShoppingListItem { Name = "salt", Amount = 0.5m, Unit = "tsk" },
-        new ShoppingListItem { Name = "krossade tomater", Amount = 400m, Unit = "g" },
-        new ShoppingListItem { Name = "gul lök", Amount = 1m, Unit = "st" },
-        new ShoppingListItem { Name = "grönsaksbuljong", Amount = 3m, Unit = "dl" },
-    ];
+    public List<ShoppingListItem> GetShoppingList(int year, int weekNumber)
+    {
+        DateOnly monday = WeekHelper.GetMonday(year, weekNumber);
+
+        return _mealPlans.GetByWeek(monday)
+            .Select(meal => _recipes.GetRecipe(meal.RecipeId))
+            .OfType<Recipe>()
+            .SelectMany(recipe => recipe.Ingredients)
+            .GroupBy(i => (Name: i.Name.Trim().ToLower(), Unit: i.Unit.Trim().ToLower()))
+            .Select(group => new ShoppingListItem
+            {
+                Name = group.Key.Name,
+                Unit = group.Key.Unit,
+                Amount = group.Sum(i => i.Amount),
+            })
+            .OrderBy(item => item.Name)
+            .ToList();
+    }
 }
 
