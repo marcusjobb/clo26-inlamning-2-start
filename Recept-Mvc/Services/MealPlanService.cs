@@ -1,4 +1,3 @@
-using AspNetCoreGeneratedDocument;
 using Recept.Models;
 
 namespace Recept.Services;
@@ -19,11 +18,6 @@ public class MealPlanService : IMealPlanService
         _recipes = recipes;
         _categories = categories;
     }
-
-
-    // Du behöver bygga ut detta mer: spara måltiden, och returnera varningar vid 80 % och 100 %
-    // av kategorins gräns. Samma 80 %-varning får inte visas igen förrän veckan byts (önskemål 4).
-    // Här passar till exempel mönstret Observer.
     public List<string> PlanMeal(int recipeId, DateOnly date)
     {
         Recipe recipe = _recipes.GetRecipe(recipeId) ??
@@ -33,10 +27,10 @@ public class MealPlanService : IMealPlanService
 
         DateOnly monday = WeekHelper.GetMonday(date);
 
-        int countBefore = CountCateogryInWeek(monday, recipe.CategoryId);
-    
+        int countBefore = CountCategoryInWeek(monday, recipe.CategoryId);
+
         if (category?.WeeklyLimit is int limit && countBefore >= limit)
-            {
+        {
             throw new ArgumentException($"{category.Name} har redan nått gränsen: {limit} gånger denna vecka");
         }
         _mealPlans.Add(new PlannedMeal { Date = date, RecipeId = recipeId });
@@ -44,22 +38,15 @@ public class MealPlanService : IMealPlanService
         return [];
     }
 
-    // DEMO: samma påhittade måltider varje vecka. Ersätt med veckans måltider från databasen.
-    // ISOWeek räknar veckonummer med måndag som första dag (önskemål 2).
     public List<PlannedMeal> GetWeekPlan(int year, int weekNumber)
     {
         DateOnly monday = WeekHelper.GetMonday(year, weekNumber);
-        return
-        [
-            new PlannedMeal { Id = 1, Date = monday, RecipeId = 2 },
-            new PlannedMeal { Id = 2, Date = monday.AddDays(3), RecipeId = 1 },
-            new PlannedMeal { Id = 3, Date = monday.AddDays(6), RecipeId = 1 },
-        ];
+        return _mealPlans.GetByWeek(monday);
     }
-    private int CountCateogryInWeek(DateOnly monday, int categoryId)
+    private int CountCategoryInWeek(DateOnly monday, int categoryId)
     {
-        return _mealPlans.GetByWeek(monday).Count(meal => _recipes.GetRecipe(meal.RecipeId)?.
-        CategoryId == categoryId);
+        return _mealPlans.GetByWeek(monday).Count(meal => _recipes.GetRecipe(meal.RecipeId)
+        ?.CategoryId == categoryId);
     }
     // DEMO: en fast lista som visar hur inköpslistan ska se ut för demoveckan ovan
     // (Tomatsoppa en gång och Pannkakor två gånger). Ersätt med en lista som räknas fram
@@ -76,4 +63,3 @@ public class MealPlanService : IMealPlanService
     ];
 }
 
-   
